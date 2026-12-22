@@ -13,12 +13,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 }
 
-struct iReelGUIApp: App {
+struct iDownGUIApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @StateObject private var manager = DownloadManager()
 
     var body: some Scene {
-        WindowGroup("iReel") {
+        WindowGroup("iDown") {
             MainView(manager: manager)
         }
         .windowStyle(.hiddenTitleBar)
@@ -48,7 +48,7 @@ struct iReelGUIApp: App {
 }
 
 @main
-enum iReelEntrypoint {
+enum iDownEntrypoint {
     static func main() {
         let args = CommandLine.arguments
         if args.contains("--self-check") {
@@ -124,6 +124,6 @@ enum iReelEntrypoint {
             dispatchMain()
         }
 
-        iReelGUIApp.main()
+        iDownGUIApp.main()
     }
 }

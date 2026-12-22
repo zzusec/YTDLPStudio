@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-APP_BIN="/Applications/iReel.app/Contents/MacOS/iReel"
+APP_BIN="/Applications/iDown.app/Contents/MacOS/iDown"
 if [ ! -x "$APP_BIN" ]; then
-    echo "ERROR: /Applications/iReel.app is not installed yet" >&2
+    echo "ERROR: /Applications/iDown.app is not installed yet" >&2
     exit 1
 fi
 
-TMP_DIR="$(mktemp -d /tmp/ireel-e2e.XXXXXX)"
+TMP_DIR="$(mktemp -d /tmp/idown-e2e.XXXXXX)"
 trap 'rm -rf "$TMP_DIR"' EXIT
 
 echo "[e2e] 1/3 Installed app --self-check..."
@@ -31,8 +31,8 @@ echo "$PROBE_OUT"
 echo "$PROBE_OUT" | grep -q "codec_name=h264"
 
 echo "[e2e] 3/3 Launching GUI app and verifying window & process..."
-open -a "/Applications/iReel.app"
+open -a "/Applications/iDown.app"
 sleep 2
-pgrep -x "iReel" >/dev/null
+pgrep -x "iDown" >/dev/null
 
 echo "[e2e] PASS (downloaded $FILE_SIZE bytes -> $SAVED_FILE)"

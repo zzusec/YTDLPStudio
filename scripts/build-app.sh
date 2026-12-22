@@ -18,14 +18,14 @@ for arch in "${ARCHS[@]}"; do
 done
 
 swift build -c release "${SWIFT_ARCH_ARGS[@]}"
-BIN_PATH="$(swift build -c release "${SWIFT_ARCH_ARGS[@]}" --show-bin-path)/iReel"
+BIN_PATH="$(swift build -c release "${SWIFT_ARCH_ARGS[@]}" --show-bin-path)/iDown"
 
-APP_DIR="$ROOT/dist/iReel.app"
-rm -rf "$APP_DIR" "$ROOT/dist/YTDLPStudio.app"
+APP_DIR="$ROOT/dist/iDown.app"
+rm -rf "$APP_DIR" "$ROOT/dist/iReel.app" "$ROOT/dist/YTDLPStudio.app"
 mkdir -p "$APP_DIR/Contents/MacOS" "$APP_DIR/Contents/Resources"
 
-cp "$BIN_PATH" "$APP_DIR/Contents/MacOS/iReel"
-strip -x "$APP_DIR/Contents/MacOS/iReel"
+cp "$BIN_PATH" "$APP_DIR/Contents/MacOS/iDown"
+strip -x "$APP_DIR/Contents/MacOS/iDown"
 cp "$ICON_PATH" "$APP_DIR/Contents/Resources/AppIcon.icns"
 cp -R "$ROOT/Resources/yt_dlp_plugins" "$APP_DIR/Contents/Resources/yt_dlp_plugins"
 cp "$ROOT/macos/Info.plist" "$APP_DIR/Contents/Info.plist"
@@ -38,7 +38,7 @@ find "$APP_DIR" -name "__pycache__" -type d -prune -exec rm -rf {} +
 xattr -cr "$APP_DIR"
 
 for arch in "${ARCHS[@]}"; do
-    lipo "$APP_DIR/Contents/MacOS/iReel" -verify_arch "$arch"
+    lipo "$APP_DIR/Contents/MacOS/iDown" -verify_arch "$arch"
 done
 
 codesign --force --deep --sign - "$APP_DIR"

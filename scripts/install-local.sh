@@ -31,26 +31,31 @@ if [ ! -d "$BUILT_APP" ]; then
     exit 1
 fi
 
-TARGET="/Applications/iReel.app"
-LEGACY_TARGET="/Applications/YTDLPStudio.app"
+TARGET="/Applications/iDown.app"
 WAS_RUNNING=0
 
-if pgrep -x "iReel" >/dev/null 2>&1 || pgrep -x "YTDLPStudio" >/dev/null 2>&1; then
-    WAS_RUNNING=1
+for proc_name in iDown iReel YTDLPStudio; do
+    if pgrep -x "$proc_name" >/dev/null 2>&1; then
+        WAS_RUNNING=1
+    fi
+done
+
+if [ "$WAS_RUNNING" -eq 1 ]; then
+    osascript -e 'tell application id "com.zzusec.idown" to quit' >/dev/null 2>&1 || true
     osascript -e 'tell application id "com.zzusec.ireel" to quit' >/dev/null 2>&1 || true
     osascript -e 'tell application id "com.zzusec.ytdlpstudio" to quit' >/dev/null 2>&1 || true
+    pkill -x "iDown" >/dev/null 2>&1 || true
     pkill -x "iReel" >/dev/null 2>&1 || true
     pkill -x "YTDLPStudio" >/dev/null 2>&1 || true
     sleep 0.5
 fi
 
-if [ -d "$LEGACY_TARGET" ]; then
-    mv "$LEGACY_TARGET" "$HOME/.Trash/YTDLPStudio-$(date +%Y%m%d-%H%M%S).app"
-fi
-
-if [ -d "$TARGET" ]; then
-    mv "$TARGET" "$HOME/.Trash/iReel-$(date +%Y%m%d-%H%M%S).app"
-fi
+for old_bundle in "/Applications/iReel.app" "/Applications/YTDLPStudio.app" "$TARGET"; do
+    if [ -d "$old_bundle" ]; then
+        base_name="$(basename "$old_bundle" .app)"
+        mv "$old_bundle" "$HOME/.Trash/${base_name}-$(date +%Y%m%d-%H%M%S).app"
+    fi
+done
 
 ditto "$BUILT_APP" "$TARGET"
 xattr -cr "$TARGET"

@@ -2,22 +2,22 @@
 import PackageDescription
 
 let package = Package(
-    name: "iReel",
+    name: "iDown",
     platforms: [
         .macOS(.v13)
     ],
     products: [
-        .executable(name: "iReel", targets: ["iReel"])
+        .executable(name: "iDown", targets: ["iDown"])
     ],
     targets: [
         .executableTarget(
-            name: "iReel",
-            path: "Sources/iReel"
+            name: "iDown",
+            path: "Sources/iDown"
         ),
         .testTarget(
-            name: "iReelTests",
-            dependencies: ["iReel"],
-            path: "Tests/iReelTests"
+            name: "iDownTests",
+            dependencies: ["iDown"],
+            path: "Tests/iDownTests"
         )
     ]
 )

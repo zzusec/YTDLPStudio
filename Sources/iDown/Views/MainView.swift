@@ -53,7 +53,7 @@ public struct MainView: View {
             Color.clear
                 .frame(width: 76, height: 1)
 
-            Text("iReel")
+            Text("iDown")
                 .font(.system(size: 13.5, weight: .semibold))
                 .foregroundStyle(MagpiePalette.ink)
                 .tracking(-0.2)

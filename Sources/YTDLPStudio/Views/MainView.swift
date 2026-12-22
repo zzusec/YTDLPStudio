@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 public struct MainView: View {
@@ -8,23 +9,34 @@ public struct MainView: View {
         self.manager = manager
     }
 
+    private var trimmedInput: String {
+        manager.inputText.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private var folderDisplayName: String {
+        let name = URL(fileURLWithPath: manager.outputDirectory).lastPathComponent
+        return name.isEmpty ? manager.outputDirectory : name
+    }
+
     public var body: some View {
         VStack(spacing: 0) {
-            headerBar
-            Divider()
+            topChromeBar
 
             VStack(alignment: .leading, spacing: 14) {
-                composerCard
+                omniComposer
                 if manager.isInspectingPreview || manager.previewMetadata != nil || manager.previewError != nil {
-                    previewBanner
+                    inlinePreviewStrip
                 }
-                taskListHeader
-                taskListContent
+                queueSection
             }
-            .padding(18)
+            .padding(.horizontal, 22)
+            .padding(.top, 4)
+            .padding(.bottom, 20)
         }
-        .frame(minWidth: 760, minHeight: 560)
-        .background(Color(nsColor: .windowBackgroundColor))
+        .frame(minWidth: 660, idealWidth: 700, minHeight: 460, idealHeight: 520)
+        .ignoresSafeArea(.container, edges: .top)
+        .background(MagpiePalette.canvas.ignoresSafeArea())
+        .background(WindowConfigurator())
         .onAppear {
             isURLFieldFocused = true
         }
@@ -33,257 +45,282 @@ public struct MainView: View {
         }
     }
 
-    private var headerBar: some View {
-        HStack(spacing: 12) {
-            HStack(spacing: 8) {
-                Image(systemName: "arrow.down.circle.fill")
-                    .font(.system(size: 18, weight: .semibold))
-                    .foregroundStyle(Color.accentColor)
-                Text("YTDLPStudio")
-                    .font(.system(size: 15, weight: .semibold))
-                Text("抖音无水印 · 全网视频下载")
-                    .font(.system(size: 12))
-                    .foregroundStyle(.secondary)
-            }
+    // MARK: - Top Minimal Chrome (Traffic-light aligned, zero divider)
+
+    private var topChromeBar: some View {
+        HStack(spacing: 8) {
+            // Align right beside native macOS traffic lights on the exact same horizontal band
+            Color.clear
+                .frame(width: 76, height: 1)
+
+            Text("yt-dlp")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(MagpiePalette.ink)
+                .tracking(-0.2)
 
             Spacer()
 
-            environmentCapsule
+            statusPill
         }
-        .padding(.horizontal, 18)
-        .padding(.vertical, 11)
-        .background(.bar)
+        .frame(height: 38)
+        .padding(.trailing, 22)
+        .padding(.bottom, 4)
     }
 
-    private var environmentCapsule: some View {
-        HStack(spacing: 6) {
+    private var statusPill: some View {
+        HStack(spacing: 5.5) {
             Circle()
-                .fill(manager.environmentInfo.isReady ? Color.green : Color.orange)
-                .frame(width: 7, height: 7)
+                .fill(manager.environmentInfo.isReady ? MagpiePalette.readyGreen : Color.orange)
+                .frame(width: 6, height: 6)
 
-            if manager.environmentInfo.isReady {
-                Text("yt-dlp \(manager.environmentInfo.ytdlpVersion ?? "已就绪")")
-                    .font(.system(size: 11.5).monospacedDigit())
-                    .foregroundStyle(.secondary)
-            } else {
-                Text("未检测到 yt-dlp")
-                    .font(.system(size: 11.5))
-                    .foregroundStyle(.orange)
-            }
-
-            if let ffVer = manager.environmentInfo.ffmpegVersion {
-                Text("· ffmpeg \(ffVer)")
-                    .font(.system(size: 11.5).monospacedDigit())
-                    .foregroundStyle(.secondary)
-            }
-
-            if manager.environmentInfo.douyinPluginReady {
-                Text("· 抖音增强已启用")
-                    .font(.system(size: 11.5, weight: .medium))
-                    .foregroundStyle(.secondary)
-            }
+            Text(statusSummaryText)
+                .font(.system(size: 11, weight: .medium).monospacedDigit())
+                .foregroundStyle(MagpiePalette.muted)
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 4)
-        .background(Color.primary.opacity(0.05))
-        .clipShape(Capsule())
+        .padding(.horizontal, 9)
+        .padding(.vertical, 3.5)
+        .background(
+            Capsule(style: .continuous)
+                .fill(MagpiePalette.pill.opacity(0.85))
+        )
+        .help(statusTooltipText)
     }
 
-    private var composerCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 8) {
-                HStack(spacing: 8) {
-                    Image(systemName: "link")
-                        .font(.system(size: 13, weight: .medium))
-                        .foregroundStyle(.secondary)
+    private var statusSummaryText: String {
+        guard manager.environmentInfo.isReady else {
+            return "未检测到 yt-dlp"
+        }
+        if let ver = manager.environmentInfo.ytdlpVersion {
+            return manager.environmentInfo.douyinPluginReady ? "\(ver) · 抖音无水印" : ver
+        }
+        return "就绪"
+    }
 
-                    TextField(
-                        "粘贴抖音分享口令（自动提取网址）或 YouTube / B站 / TikTok 视频链接…",
-                        text: $manager.inputText
-                    )
-                    .textFieldStyle(.plain)
-                    .font(.system(size: 13.5))
-                    .focused($isURLFieldFocused)
-                    .onChange(of: manager.inputText) { newValue in
-                        manager.handleInputChange(newValue)
-                    }
-                    .onSubmit {
+    private var statusTooltipText: String {
+        let ytdlp = manager.environmentInfo.ytdlpPath ?? "未安装"
+        let ff = manager.environmentInfo.ffmpegVersion.map { "ffmpeg \($0)" } ?? "未检测到 ffmpeg"
+        return "引擎: \(ytdlp) · \(ff)"
+    }
+
+    // MARK: - Magpie Omni-Composer (Single clean surface, pill chips underneath)
+
+    private var omniComposer: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 10) {
+                Image(systemName: "link")
+                    .font(.system(size: 13.5, weight: .medium))
+                    .foregroundStyle(isURLFieldFocused ? MagpiePalette.ink : MagpiePalette.faint)
+
+                TextField(
+                    "粘贴抖音分享口令或视频链接，回车直接下载…",
+                    text: $manager.inputText
+                )
+                .textFieldStyle(.plain)
+                .font(.system(size: 14))
+                .foregroundStyle(MagpiePalette.ink)
+                .focused($isURLFieldFocused)
+                .onChange(of: manager.inputText) { newValue in
+                    manager.handleInputChange(newValue)
+                }
+                .onSubmit {
+                    if !trimmedInput.isEmpty && manager.environmentInfo.isReady {
                         manager.enqueueFromInput()
                     }
+                }
 
-                    if !manager.inputText.isEmpty {
-                        Button {
-                            manager.inputText = ""
-                            manager.handleInputChange("")
-                        } label: {
-                            Image(systemName: "xmark.circle.fill")
-                                .foregroundStyle(.tertiary)
-                        }
-                        .buttonStyle(.plain)
-                        .help("清空输入")
+                if !trimmedInput.isEmpty {
+                    Button {
+                        manager.inputText = ""
+                        manager.handleInputChange("")
+                    } label: {
+                        Image(systemName: "xmark.circle.fill")
+                            .font(.system(size: 13))
+                            .foregroundStyle(MagpiePalette.faint)
                     }
-                }
-                .padding(.horizontal, 11)
-                .padding(.vertical, 8)
-                .background(Color(nsColor: .textBackgroundColor))
-                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .strokeBorder(
-                            isURLFieldFocused ? Color.accentColor.opacity(0.65) : Color.primary.opacity(0.14),
-                            lineWidth: 1
-                        )
-                )
+                    .buttonStyle(.plain)
+                    .help("清空")
 
-                Button {
-                    manager.pasteFromClipboard()
-                } label: {
-                    Label("粘贴", systemImage: "doc.on.clipboard")
-                }
-                .buttonStyle(TactileButtonStyle(kind: .secondary))
+                    MagpieIconButton(
+                        systemName: "sparkle.magnifyingglass",
+                        helpText: "解析预览标题与封面",
+                        action: { manager.previewInputURL() }
+                    )
+                    .disabled(manager.isInspectingPreview)
 
-                Button {
-                    manager.previewInputURL()
-                } label: {
-                    Label("解析预览", systemImage: "magnifyingglass")
+                    Button {
+                        manager.enqueueFromInput()
+                    } label: {
+                        HStack(spacing: 4) {
+                            Text("下载")
+                            Image(systemName: "arrow.down")
+                                .font(.system(size: 10.5, weight: .bold))
+                        }
+                    }
+                    .buttonStyle(MagpiePrimaryButtonStyle())
+                    .disabled(!manager.environmentInfo.isReady)
+                } else {
+                    Button {
+                        manager.pasteFromClipboard()
+                    } label: {
+                        HStack(spacing: 4) {
+                            Image(systemName: "doc.on.clipboard")
+                                .font(.system(size: 11))
+                            Text("粘贴")
+                        }
+                    }
+                    .buttonStyle(MagpiePillButtonStyle())
                 }
-                .buttonStyle(TactileButtonStyle(kind: .secondary))
-                .disabled(manager.inputText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || manager.isInspectingPreview)
-
-                Button {
-                    manager.enqueueFromInput()
-                } label: {
-                    Label("立即下载", systemImage: "arrow.down.to.line")
-                }
-                .buttonStyle(TactileButtonStyle(kind: .primary))
-                .disabled(manager.inputText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !manager.environmentInfo.isReady)
             }
+            .padding(.top, 2)
 
             if let hint = manager.extractedURLHint {
-                HStack(spacing: 5) {
-                    Image(systemName: "sparkles")
-                        .font(.system(size: 11))
-                        .foregroundStyle(Color.accentColor)
-                    Text(hint)
-                        .font(.system(size: 11.5))
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                }
+                Text(hint)
+                    .font(.system(size: 11.5))
+                    .foregroundStyle(MagpiePalette.muted)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                    .padding(.leading, 23)
             }
 
-            HStack(spacing: 16) {
-                HStack(spacing: 6) {
-                    Text("画质格式")
-                        .font(.system(size: 12))
-                        .foregroundStyle(.secondary)
-                    Picker("", selection: $manager.selectedQuality) {
-                        ForEach(QualityPreset.allCases) { preset in
-                            Text(preset.title).tag(preset)
-                        }
-                    }
-                    .labelsHidden()
-                    .frame(width: 175)
-                }
+            Divider()
+                .overlay(MagpiePalette.separator)
 
-                HStack(spacing: 6) {
-                    Text("Cookie")
-                        .font(.system(size: 12))
-                        .foregroundStyle(.secondary)
-                    Picker("", selection: $manager.selectedCookieSource) {
-                        ForEach(CookieSource.allCases) { source in
-                            Text(source.title).tag(source)
-                        }
-                    }
-                    .labelsHidden()
-                    .frame(width: 195)
-                    .onChange(of: manager.selectedCookieSource) { newVal in
-                        if newVal == .customFile && manager.customCookieFilePath == nil {
-                            manager.chooseCustomCookieFile()
-                        }
-                    }
-
-                    if manager.selectedCookieSource == .customFile {
-                        Button("选择文件…") {
-                            manager.chooseCustomCookieFile()
-                        }
-                        .buttonStyle(TactileButtonStyle(kind: .subtle))
-                    }
-                }
+            HStack(spacing: 8) {
+                qualityChip
+                cookieChip
 
                 Spacer()
 
-                HStack(spacing: 6) {
-                    Image(systemName: "folder")
-                        .font(.system(size: 12))
-                        .foregroundStyle(.secondary)
-                    Text(manager.outputDirectory)
-                        .font(.system(size: 12))
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                        .truncationMode(.head)
-                        .frame(maxWidth: 190, alignment: .trailing)
-                        .help(manager.outputDirectory)
-
-                    Button("更改…") {
-                        manager.chooseOutputDirectory()
-                    }
-                    .buttonStyle(TactileButtonStyle(kind: .subtle))
-
-                    Button {
-                        manager.openOutputDirectory()
-                    } label: {
-                        Image(systemName: "arrow.up.forward.app")
-                            .font(.system(size: 11.5))
-                    }
-                    .buttonStyle(TactileButtonStyle(kind: .subtle))
-                    .help("在访达中打开保存目录")
-                }
+                folderChip
             }
         }
-        .padding(14)
-        .background(Color(nsColor: .controlBackgroundColor))
-        .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+        .background(
+            RoundedRectangle(cornerRadius: 13, style: .continuous)
+                .fill(MagpiePalette.surface)
+                .shadow(color: Color.black.opacity(0.035), radius: 10, x: 0, y: 3)
+        )
         .overlay(
-            RoundedRectangle(cornerRadius: 11, style: .continuous)
-                .strokeBorder(Color.primary.opacity(0.09), lineWidth: 1)
+            RoundedRectangle(cornerRadius: 13, style: .continuous)
+                .strokeBorder(
+                    isURLFieldFocused ? MagpiePalette.ink.opacity(0.28) : MagpiePalette.hairline,
+                    lineWidth: 1
+                )
         )
     }
 
+    private var qualityChip: some View {
+        MagpieMenuPill(
+            icon: manager.selectedQuality.isAudioOnly ? "waveform" : "film",
+            label: manager.selectedQuality.shortLabel,
+            selection: manager.selectedQuality,
+            options: QualityPreset.allCases.map { .init(value: $0, title: $0.title) },
+            onSelect: { manager.selectedQuality = $0 }
+        )
+    }
+
+    private var cookieChip: some View {
+        MagpieMenuPill(
+            icon: "key",
+            label: cookieShortTitle,
+            selection: manager.selectedCookieSource,
+            options: CookieSource.allCases.map { .init(value: $0, title: $0.title) },
+            onSelect: { source in
+                if source == .customFile {
+                    manager.chooseCustomCookieFile()
+                } else {
+                    manager.selectedCookieSource = source
+                }
+            }
+        )
+    }
+
+    private var cookieShortTitle: String {
+        switch manager.selectedCookieSource {
+        case .none: return "免 Cookie"
+        case .chrome: return "Chrome"
+        case .safari: return "Safari"
+        case .edge: return "Edge"
+        case .firefox: return "Firefox"
+        case .brave: return "Brave"
+        case .customFile: return "cookies.txt"
+        }
+    }
+
+    private var folderChip: some View {
+        MagpieMenuPill(
+            icon: "folder",
+            label: folderDisplayName,
+            selection: Optional<Int>.none,
+            options: [
+                .init(value: 0, title: "在访达中打开目录"),
+                .init(value: 1, title: "更改保存目录…")
+            ],
+            onSelect: { choice in
+                if choice == 0 {
+                    manager.openOutputDirectory()
+                } else {
+                    manager.chooseOutputDirectory()
+                }
+            }
+        )
+        .help(manager.outputDirectory)
+    }
+
+    // MARK: - Inline Preview Strip
+
     @ViewBuilder
-    private var previewBanner: some View {
+    private var inlinePreviewStrip: some View {
         if manager.isInspectingPreview {
-            HStack(spacing: 10) {
+            HStack(spacing: 9) {
                 ProgressView()
                     .controlSize(.small)
-                Text("正在解析视频标题、封面与可用流信息…")
-                    .font(.system(size: 12.5))
-                    .foregroundStyle(.secondary)
+                Text("正在解析视频信息…")
+                    .font(.system(size: 12))
+                    .foregroundStyle(MagpiePalette.muted)
                 Spacer()
             }
-            .padding(12)
-            .background(Color(nsColor: .controlBackgroundColor))
-            .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+            .background(
+                RoundedRectangle(cornerRadius: 11, style: .continuous)
+                    .fill(MagpiePalette.surface)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 11, style: .continuous)
+                    .strokeBorder(MagpiePalette.hairline, lineWidth: 1)
+            )
         } else if let err = manager.previewError {
             HStack(spacing: 8) {
-                Image(systemName: "exclamationmark.triangle.fill")
-                    .foregroundStyle(.red)
-                Text(err)
+                Image(systemName: "exclamationmark.circle")
                     .font(.system(size: 12.5))
-                    .foregroundStyle(.red)
+                    .foregroundStyle(Color.red)
+                Text(err)
+                    .font(.system(size: 12))
+                    .foregroundStyle(Color.red.opacity(0.92))
+                    .lineLimit(2)
                     .textSelection(.enabled)
                 Spacer()
                 Button {
                     manager.previewError = nil
                 } label: {
                     Image(systemName: "xmark")
-                        .font(.system(size: 11))
+                        .font(.system(size: 10.5, weight: .semibold))
+                        .foregroundStyle(MagpiePalette.muted)
                 }
                 .buttonStyle(.plain)
             }
-            .padding(12)
-            .background(Color.red.opacity(0.08))
-            .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+            .background(
+                RoundedRectangle(cornerRadius: 11, style: .continuous)
+                    .fill(MagpiePalette.surface)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 11, style: .continuous)
+                    .strokeBorder(Color.red.opacity(0.25), lineWidth: 1)
+            )
         } else if let meta = manager.previewMetadata {
             HStack(spacing: 12) {
                 if let thumb = meta.thumbnailURL, let url = URL(string: thumb) {
@@ -291,107 +328,121 @@ public struct MainView: View {
                         if case .success(let image) = phase {
                             image.resizable().scaledToFill()
                         } else {
-                            Color.primary.opacity(0.06)
+                            MagpiePalette.pill
                         }
                     }
-                    .frame(width: 80, height: 52)
+                    .frame(width: 72, height: 44)
                     .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
                 }
 
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(meta.title)
+                        .font(.system(size: 12.5, weight: .medium))
+                        .foregroundStyle(MagpiePalette.ink)
+                        .lineLimit(1)
+
                     HStack(spacing: 6) {
-                        SiteBadgeView(meta.siteBadge)
+                        SiteTagView(meta.siteBadge)
                         if let uploader = meta.uploader {
                             Text(uploader)
-                                .font(.system(size: 12, weight: .medium))
-                                .foregroundStyle(.secondary)
+                                .font(.system(size: 11.5))
+                                .foregroundStyle(MagpiePalette.muted)
                         }
                         if let dur = meta.formattedDuration {
                             Text("· \(dur)")
-                                .font(.system(size: 12).monospacedDigit())
-                                .foregroundStyle(.secondary)
+                                .font(.system(size: 11.5).monospacedDigit())
+                                .foregroundStyle(MagpiePalette.faint)
                         }
                         if let res = meta.resolutionText {
                             Text("· \(res)")
-                                .font(.system(size: 12).monospacedDigit())
-                                .foregroundStyle(.secondary)
+                                .font(.system(size: 11.5).monospacedDigit())
+                                .foregroundStyle(MagpiePalette.faint)
                         }
                     }
-                    Text(meta.title)
-                        .font(.system(size: 13, weight: .semibold))
-                        .lineLimit(1)
                 }
 
                 Spacer()
 
-                Button("加入下载") {
+                Button("立即下载") {
                     manager.enqueueFromInput()
                 }
-                .buttonStyle(TactileButtonStyle(kind: .primary))
+                .buttonStyle(MagpiePrimaryButtonStyle())
             }
-            .padding(12)
-            .background(Color(nsColor: .controlBackgroundColor))
-            .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+            .background(
+                RoundedRectangle(cornerRadius: 11, style: .continuous)
+                    .fill(MagpiePalette.surface)
+            )
             .overlay(
-                RoundedRectangle(cornerRadius: 9, style: .continuous)
-                    .strokeBorder(Color.accentColor.opacity(0.35), lineWidth: 1)
+                RoundedRectangle(cornerRadius: 11, style: .continuous)
+                    .strokeBorder(MagpiePalette.hairline, lineWidth: 1)
             )
         }
     }
 
-    private var taskListHeader: some View {
-        HStack {
-            Text("下载队列 (\(manager.tasks.count))")
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(.secondary)
-
-            Spacer()
-
-            if manager.tasks.contains(where: { !$0.status.isActive }) {
-                Button("清理已结束任务") {
-                    manager.clearFinishedTasks()
-                }
-                .buttonStyle(TactileButtonStyle(kind: .subtle))
-            }
-        }
-    }
+    // MARK: - Queue Section (Magpie Grouped Surface List)
 
     @ViewBuilder
-    private var taskListContent: some View {
+    private var queueSection: some View {
         if manager.tasks.isEmpty {
-            VStack(spacing: 10) {
+            VStack(spacing: 8) {
                 Spacer()
-                Image(systemName: "square.and.arrow.down.on.square")
-                    .font(.system(size: 32, weight: .regular))
-                    .foregroundStyle(.tertiary)
-                Text("复制视频分享链接，一键无水印保存")
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(.primary)
-                Text("直接粘贴抖音口令文本（含 v.douyin.com 短链）即可自动提取并无水印下载；同时支持 YouTube、Bilibili、TikTok、小红书等 1700+ 站点。")
-                    .font(.system(size: 12.5))
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: 460)
+                Image(systemName: "arrow.down.circle")
+                    .font(.system(size: 28, weight: .light))
+                    .foregroundStyle(MagpiePalette.faint.opacity(0.75))
+
+                Text("粘贴链接或抖音口令即可无水印保存")
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(MagpiePalette.muted)
+
+                Text("抖音 · Bilibili · YouTube · TikTok · 小红书 · X")
+                    .font(.system(size: 11.5))
+                    .foregroundStyle(MagpiePalette.faint)
                 Spacer()
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(Color.primary.opacity(0.02))
-            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
         } else {
-            ScrollView {
-                LazyVStack(spacing: 10) {
-                    ForEach(manager.tasks) { task in
-                        TaskRowView(
-                            task: task,
-                            onCancel: { manager.cancelTask(task.id) },
-                            onRetry: { manager.retryTask(task.id) },
-                            onRemove: { manager.removeTask(task.id) },
-                            onOpenFile: { manager.openSavedFile(task) },
-                            onRevealInFinder: { manager.revealInFinder(task) }
-                        )
+            VStack(alignment: .leading, spacing: 8) {
+                HStack {
+                    Text("最近下载")
+                        .font(.system(size: 11.5, weight: .medium))
+                        .foregroundStyle(MagpiePalette.muted)
+
+                    Spacer()
+
+                    if manager.tasks.contains(where: { !$0.status.isActive }) {
+                        Button("清空记录") {
+                            manager.clearFinishedTasks()
+                        }
+                        .font(.system(size: 11.5))
+                        .foregroundStyle(MagpiePalette.muted)
+                        .buttonStyle(.plain)
                     }
                 }
-                .padding(.vertical, 2)
+                .padding(.horizontal, 2)
+
+                ScrollView {
+                    LazyVStack(spacing: 0) {
+                        ForEach(Array(manager.tasks.enumerated()), id: \.element.id) { index, task in
+                            TaskRowView(
+                                task: task,
+                                showBottomDivider: index < manager.tasks.count - 1,
+                                onCancel: { manager.cancelTask(task.id) },
+                                onRetry: { manager.retryTask(task.id) },
+                                onRemove: { manager.removeTask(task.id) },
+                                onOpenFile: { manager.openSavedFile(task) },
+                                onRevealInFinder: { manager.revealInFinder(task) }
+                            )
+                        }
+                    }
+                    .background(MagpiePalette.surface)
+                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .strokeBorder(MagpiePalette.hairline, lineWidth: 1)
+                    )
+                }
             }
         }
     }

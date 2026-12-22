@@ -21,6 +21,7 @@ struct YTDLPStudioGUIApp: App {
         WindowGroup("YTDLPStudio") {
             MainView(manager: manager)
         }
+        .windowStyle(.hiddenTitleBar)
         .windowResizability(.contentMinSize)
         .commands {
             CommandGroup(replacing: .newItem) {}

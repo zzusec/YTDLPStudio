@@ -35,90 +35,73 @@ func renderIcon(pixelSize: Int) throws -> Data {
     ctx.setAllowsAntialiasing(true)
     ctx.setShouldAntialias(true)
 
-    // macOS standard squircle inset (~10% margin)
     let inset = size * 0.095
     let bodyRect = CGRect(x: inset, y: inset, width: size - inset * 2, height: size - inset * 2)
     let cornerRadius = bodyRect.width * 0.225
     let squirclePath = CGPath(roundedRect: bodyRect, cornerWidth: cornerRadius, cornerHeight: cornerRadius, transform: nil)
 
-    // Subtle drop shadow
+    // Soft natural elevation shadow
     ctx.saveGState()
     ctx.setShadow(
         offset: CGSize(width: 0, height: -size * 0.02),
         blur: size * 0.045,
-        color: CGColor(red: 0, green: 0, blue: 0, alpha: 0.28)
+        color: CGColor(red: 0, green: 0, blue: 0, alpha: 0.24)
     )
     ctx.addPath(squirclePath)
-    ctx.setFillColor(CGColor(red: 0.08, green: 0.11, blue: 0.19, alpha: 1.0))
+    ctx.setFillColor(CGColor(red: 0.09, green: 0.09, blue: 0.11, alpha: 1.0))
     ctx.fillPath()
     ctx.restoreGState()
 
-    // Deep slate-indigo gradient body
+    // Refined monochrome obsidian surface (#1E1E22 -> #111114)
     ctx.saveGState()
     ctx.addPath(squirclePath)
     ctx.clip()
 
     let gradColors = [
-        CGColor(red: 0.14, green: 0.24, blue: 0.52, alpha: 1.0),
-        CGColor(red: 0.07, green: 0.10, blue: 0.20, alpha: 1.0)
+        CGColor(red: 0.135, green: 0.135, blue: 0.155, alpha: 1.0),
+        CGColor(red: 0.068, green: 0.068, blue: 0.078, alpha: 1.0)
     ] as CFArray
     let locations: [CGFloat] = [0.0, 1.0]
     if let grad = CGGradient(colorsSpace: colorSpace, colors: gradColors, locations: locations) {
         ctx.drawLinearGradient(
             grad,
-            start: CGPoint(x: size * 0.25, y: size - inset),
-            end: CGPoint(x: size * 0.75, y: inset),
+            start: CGPoint(x: size * 0.5, y: size - inset),
+            end: CGPoint(x: size * 0.5, y: inset),
             options: []
         )
     }
 
-    // Inner highlight border
+    // Crisp inner hairline rim
     ctx.addPath(squirclePath)
-    ctx.setStrokeColor(CGColor(red: 1, green: 1, blue: 1, alpha: 0.18))
-    ctx.setLineWidth(max(1.0, size * 0.012))
+    ctx.setStrokeColor(CGColor(red: 1, green: 1, blue: 1, alpha: 0.14))
+    ctx.setLineWidth(max(1.0, size * 0.011))
     ctx.strokePath()
     ctx.restoreGState()
 
-    // Center emblem: clean downward arrow + receiver tray
+    // Minimal geometric mark: crisp white downward arrow + subtle pill tray
     let cx = size * 0.5
-    let cy = size * 0.52
-
-    // Coral-cyan accent circle halo behind arrow
-    let discR = size * 0.245
-    let discRect = CGRect(x: cx - discR, y: cy - discR, width: discR * 2, height: discR * 2)
-    ctx.saveGState()
-    ctx.addEllipse(in: discRect)
-    ctx.setFillColor(CGColor(red: 0.22, green: 0.56, blue: 0.98, alpha: 0.22))
-    ctx.fillPath()
-    ctx.restoreGState()
-
     ctx.saveGState()
     ctx.setLineCap(.round)
     ctx.setLineJoin(.round)
-    ctx.setStrokeColor(CGColor(red: 0.97, green: 0.99, blue: 1.0, alpha: 1.0))
-    let strokeW = size * 0.068
-    ctx.setLineWidth(strokeW)
+    ctx.setStrokeColor(CGColor(red: 0.96, green: 0.96, blue: 0.98, alpha: 1.0))
+    ctx.setLineWidth(size * 0.064)
 
-    // Vertical shaft
-    let topY = size * 0.69
-    let tipY = size * 0.39
+    let topY = size * 0.685
+    let tipY = size * 0.395
     ctx.move(to: CGPoint(x: cx, y: topY))
     ctx.addLine(to: CGPoint(x: cx, y: tipY))
     ctx.strokePath()
 
-    // Arrowhead wings
-    let wingDX = size * 0.135
-    let wingDY = size * 0.135
-    ctx.move(to: CGPoint(x: cx - wingDX, y: tipY + wingDY))
+    let wing = size * 0.128
+    ctx.move(to: CGPoint(x: cx - wing, y: tipY + wing))
     ctx.addLine(to: CGPoint(x: cx, y: tipY))
-    ctx.addLine(to: CGPoint(x: cx + wingDX, y: tipY + wingDY))
+    ctx.addLine(to: CGPoint(x: cx + wing, y: tipY + wing))
     ctx.strokePath()
 
-    // Tray bar underneath with vibrant cyan accent
-    let trayY = size * 0.285
-    let trayHalfW = size * 0.165
-    ctx.setStrokeColor(CGColor(red: 0.28, green: 0.84, blue: 0.96, alpha: 1.0))
-    ctx.setLineWidth(size * 0.056)
+    let trayY = size * 0.295
+    let trayHalfW = size * 0.15
+    ctx.setStrokeColor(CGColor(red: 0.96, green: 0.96, blue: 0.98, alpha: 0.42))
+    ctx.setLineWidth(size * 0.048)
     ctx.move(to: CGPoint(x: cx - trayHalfW, y: trayY))
     ctx.addLine(to: CGPoint(x: cx + trayHalfW, y: trayY))
     ctx.strokePath()

@@ -149,10 +149,18 @@ def _extract_douyin_mobile_nowm(ie, aweme_id):
     desc = (item.get('desc') or '').strip()
     author = item.get('author') or {}
     nickname = author.get('nickname') or '抖音用户'
-    clean_desc = re.sub(r'\s+', ' ', desc).strip()
-    title = clean_desc if clean_desc else f'{nickname}_{aweme_id}'
-    if len(title) > 80:
-        title = title[:80].rstrip() + '…'
+    tags = [m.group(1) for m in re.finditer(r'#([^\s#@，。！？、；：,.!?;:]+)', desc)]
+    body = re.sub(r'(?:https?://\S+|#[^\s#@，。！？、；：,.!?;:]+|@[^\s#@，。！？、；：,.!?;:]+)', ' ', desc)
+    body = re.sub(r'\s+', ' ', body).strip(' ，,。！？!?；;：:｜|-~')
+    if not body and tags:
+        short_title = '·'.join(tags)[:20].rstrip('·')
+    elif len(body) <= 20:
+        short_title = body
+    else:
+        clauses = [c.strip(' ，,。！？!?；;：:｜|-~') for c in re.split(r'[，,。！？!?；;：:｜|\n\r]+', body) if c.strip()]
+        first = clauses[0] if clauses else body
+        short_title = first[:20]
+    title = short_title if short_title else f'{nickname}_{aweme_id}'
 
     thumbs = []
     for cover_key in ('origin_cover', 'cover', 'dynamic_cover'):

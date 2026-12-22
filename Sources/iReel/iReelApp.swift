@@ -98,6 +98,7 @@ enum iReelEntrypoint {
                         url: targetURL,
                         outputDirectory: outDir,
                         quality: .bestMP4,
+                        preferredTitle: meta.title,
                         env: env,
                         cookieSource: .none,
                         customCookieFilePath: nil,

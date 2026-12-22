@@ -320,11 +320,14 @@ public final class DownloadManager: ObservableObject {
             tasks[i].status = .downloading
         }
 
+        let resolvedTitle = tasks.first(where: { $0.id == id })?.metadata?.title
+
         do {
             let savedPath = try await YTDLPRunner.runDownload(
                 url: snapshot.sourceURL,
                 outputDirectory: snapshot.outputDirectory,
                 quality: snapshot.quality,
+                preferredTitle: resolvedTitle,
                 env: env,
                 cookieSource: snapshot.cookieSource,
                 customCookieFilePath: snapshot.customCookieFilePath,
@@ -388,10 +391,15 @@ public final class DownloadManager: ObservableObject {
               var decoded = try? JSONDecoder().decode([DownloadTaskItem].self, from: data) else {
             return
         }
-        for i in decoded.indices where decoded[i].status.isActive {
-            decoded[i].status = .cancelled
-            decoded[i].speedText = ""
-            decoded[i].etaText = ""
+        for i in decoded.indices {
+            if decoded[i].status.isActive {
+                decoded[i].status = .cancelled
+                decoded[i].speedText = ""
+                decoded[i].etaText = ""
+            }
+            if let oldTitle = decoded[i].metadata?.title, oldTitle.count > 20 {
+                decoded[i].metadata?.title = TitleCondenser.condense(oldTitle, maxHanzi: 20)
+            }
         }
         tasks = decoded
     }

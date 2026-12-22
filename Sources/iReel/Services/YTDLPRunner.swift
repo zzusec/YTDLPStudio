@@ -107,6 +107,7 @@ public enum YTDLPRunner {
         url: String,
         outputDirectory: String,
         quality: QualityPreset,
+        preferredTitle: String? = nil,
         pluginDir: String?,
         ffmpegPath: String?,
         cookieSource: CookieSource,
@@ -142,8 +143,10 @@ public enum YTDLPRunner {
             ])
         }
 
-        let template = (outputDirectory as NSString)
-            .appendingPathComponent("%(title).120B [%(id)s].%(ext)s")
+        let template = TitleCondenser.buildOutputTemplate(
+            preferredTitle: preferredTitle,
+            outputDirectory: outputDirectory
+        )
         args.append(contentsOf: ["-o", template, url])
         return args
     }
@@ -187,8 +190,13 @@ public enum YTDLPRunner {
             throw YTDLPRunnerError.invalidMetadataJSON
         }
         let id = (obj["id"] as? String) ?? UUID().uuidString
-        let title = ((obj["title"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines))
-            .flatMap { $0.isEmpty ? nil : $0 } ?? fallbackURL
+        let extractorKey = (obj["extractor_key"] as? String)?.lowercased() ?? ""
+        let rawTitleField = ((obj["title"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines))
+            .flatMap { $0.isEmpty ? nil : $0 }
+        let rawDescField = ((obj["description"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines))
+            .flatMap { $0.isEmpty ? nil : $0 }
+        let sourceTitle = (extractorKey.contains("douyin") ? (rawDescField ?? rawTitleField) : (rawTitleField ?? rawDescField))
+        let title = sourceTitle.map { TitleCondenser.condense($0, fallbackID: id, maxHanzi: 20) } ?? fallbackURL
         let uploader = (obj["uploader"] as? String) ?? (obj["channel"] as? String)
         let duration = (obj["duration"] as? Double) ?? (obj["duration"] as? Int).map(Double.init)
 
@@ -282,6 +290,7 @@ public enum YTDLPRunner {
         url: String,
         outputDirectory: String,
         quality: QualityPreset,
+        preferredTitle: String? = nil,
         env: RuntimeEnvironmentInfo,
         cookieSource: CookieSource,
         customCookieFilePath: String?,
@@ -303,6 +312,7 @@ public enum YTDLPRunner {
             url: url,
             outputDirectory: outputDirectory,
             quality: quality,
+            preferredTitle: preferredTitle,
             pluginDir: env.pluginDirPath,
             ffmpegPath: env.ffmpegPath,
             cookieSource: cookieSource,

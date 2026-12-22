@@ -104,4 +104,39 @@ final class iReelTests: XCTestCase {
         XCTAssertTrue(env.isReady, "Expected yt-dlp binary on host")
         XCTAssertTrue(env.douyinPluginReady, "Expected bundled Douyin plugin to be located")
     }
+
+    func testCondenseLongDouyinTitleWithin20Chars() {
+        let verbose = "冬至的第一条祝福，我想送给你冬至大如年，人间小团圆。冬至已至，愿这个冬天，身寒有衣穿，心寒有人暖。所念之人皆平安，所想之事皆顺意。愿你冬至欢愉，常乐常安。#冬至 #祝福 @君叙"
+        let condensed = TitleCondenser.condense(verbose, maxHanzi: 20)
+        XCTAssertEqual(condensed, "冬至的第一条祝福")
+        XCTAssertLessThanOrEqual(condensed.count, 20)
+    }
+
+    func testCondenseUnpunctuatedLongSentenceExtractsKeywordsWithin20Chars() {
+        let unpunctuated = "手把手教你如何在苹果电脑上面免费快速无水印保存高清短视频完整实用教程分享"
+        let condensed = TitleCondenser.condense(unpunctuated, maxHanzi: 20)
+        XCTAssertFalse(condensed.isEmpty)
+        XCTAssertLessThanOrEqual(condensed.count, 20)
+        XCTAssertFalse(condensed.contains("如何"))
+    }
+
+    func testCondenseHashtagOnlyPost() {
+        let tagsOnly = "#冬至快乐 #人间小团圆 #治愈系风景 #日常记录 #温暖过冬"
+        let condensed = TitleCondenser.condense(tagsOnly, maxHanzi: 20)
+        XCTAssertEqual(condensed, "冬至快乐·人间小团圆·治愈系风景")
+        XCTAssertLessThanOrEqual(condensed.count, 20)
+    }
+
+    func testCollisionSafeOutputTemplate() throws {
+        let tmp = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("ireel-tpl-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: tmp, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: tmp) }
+
+        let first = TitleCondenser.buildOutputTemplate(preferredTitle: "冬至的第一条祝福", outputDirectory: tmp.path)
+        XCTAssertEqual(first, tmp.appendingPathComponent("冬至的第一条祝福.%(ext)s").path)
+
+        try Data().write(to: tmp.appendingPathComponent("冬至的第一条祝福.mp4"))
+        let second = TitleCondenser.buildOutputTemplate(preferredTitle: "冬至的第一条祝福", outputDirectory: tmp.path)
+        XCTAssertEqual(second, tmp.appendingPathComponent("冬至的第一条祝福-2.%(ext)s").path)
+    }
 }

@@ -1,21 +1,49 @@
 # YTDLPStudio
 
-基于 `yt-dlp` 与 `ffmpeg` 构建的 macOS 原生图形化视频下载桌面应用（SwiftUI Universal Binary），内置**抖音免 Cookie 无水印增强插件**，支持直接粘贴抖音分享口令以及 YouTube、Bilibili、TikTok、小红书、X/Twitter 等 1700+ 视频站点下载。
+Minimalist native macOS GUI for [`yt-dlp`](https://github.com/yt-dlp/yt-dlp) & `ffmpeg` with a built-in **watermark-free Douyin short-link extractor plugin**. Built with Swift & SwiftUI (`arm64` + `x86_64` Universal Binary).
 
-## 核心特性
+基于 `yt-dlp` 与 `ffmpeg` 的极简原生 macOS 视频下载桌面应用（SwiftUI 原生通用二进制），内置**抖音免 Cookie 无水印增强解析插件**，同时支持 YouTube、Bilibili、TikTok、小红书、X/Twitter 等 1700+ 站点。
 
-- **抖音口令与无水印直连**：直接粘贴抖音分享文案（自动提取 `v.douyin.com` 短链、`douyin.com/video/...`、`modal_id` 弹窗链），默认免登录提取高清无水印 H.264 MP4 视频流。
-- **全网多平台支持**：完整复用本机 `yt-dlp` + `ffmpeg` 能力，支持最佳兼容 MP4（H.264 + AAC，可直接用 QuickTime 播放或微信发送）、1080p、720p、4K 原画及仅提取音频（M4A / MP3）。
-- **浏览器 Cookie 按需挂载**：一键切换读取 Chrome、Safari、Edge、Firefox、Brave 或自定义 `cookies.txt` 以访问会员或登录受限视频。
-- **实时队列与历史持久化**：并发任务调度、实时速度/百分比/剩余时间展示、内联日志查看、一键调用播放器或访达定位文件。
+---
 
-## 本地编译与安装
+## 核心特性 / Features
+
+- **抖音口令即粘即下（免登录无水印）**：直接粘贴整段抖音分享口令文本（自动提取 `v.douyin.com` 短链、`douyin.com/video/...`、`modal_id` 弹窗链接），内置 `yt-dlp` 插件自动解析高清无水印 H.264 MP4 视频流，解决原版 `yt-dlp` 直连 `403 / Fresh cookies needed` 的痛点。
+- **全平台 `yt-dlp` 能力覆盖**：完整调用本机 `yt-dlp` + `ffmpeg`，支持最佳兼容 MP4（优先 `avc1 + mp4a`，QuickTime / 剪映 / 微信开箱即用）、1080p、720p、4K 原画以及仅提取音频（M4A / MP3）。
+- **极简无打扰交互**：沉浸式一体化无框顶栏、单一悬浮输入舱（Omni-Composer）、扁平药丸菜单胶囊、精细分组列表（支持双击直接播放、一键在访达中定位、内联运行日志查看），自适应浅色与深色模式。
+- **按需挂载浏览器 Cookie**：一键切换读取 Chrome、Safari、Edge、Firefox、Brave 或自定义 `cookies.txt` 以访问会员或登录受限内容。
+
+## 环境准备 / Prerequisites
+
+需在 macOS 13.0+ 上预先通过 Homebrew 安装 `yt-dlp` 与 `ffmpeg`：
 
 ```bash
-# 运行冒烟与回归测试
+brew install yt-dlp ffmpeg
+```
+
+## 安装使用 / Installation
+
+### 方式一：下载预编译安装包
+前往 [GitHub Releases](https://github.com/zzusec/YTDLPStudio/releases) 下载最新 `YTDLPStudio-macos-universal-v*.dmg`（或 `.zip`），拖入 `/Applications` 即可运行。若首次打开提示未公证，执行：
+
+```bash
+xattr -cr /Applications/YTDLPStudio.app
+```
+
+### 方式二：从源码编译安装
+
+```bash
+git clone https://github.com/zzusec/YTDLPStudio.git
+cd YTDLPStudio
+
+# 运行单元、回归与冒烟测试
 bash scripts/regression-test.sh
 bash scripts/smoke-test.sh
 
-# 编译 Universal .app 并安装至 /Applications/YTDLPStudio.app
+# 编译 Universal Binary 并安装至 /Applications/YTDLPStudio.app
 bash scripts/install-local.sh --open
 ```
+
+## 开源协议 / License
+
+[MIT License](./LICENSE)

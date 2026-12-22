@@ -33,7 +33,7 @@ final class YTDLPStudioTests: XCTestCase {
     func testBuildDownloadArgumentsIncludesNoSimulateAndPluginDir() {
         let args = YTDLPRunner.buildDownloadArguments(
             url: "https://www.douyin.com/video/6982497745948921092",
-            outputDirectory: "/Users/hx10/Downloads",
+            outputDirectory: "/tmp/Downloads",
             quality: .bestMP4,
             pluginDir: "/Applications/YTDLPStudio.app/Contents/Resources/yt_dlp_plugins",
             ffmpegPath: "/opt/homebrew/bin/ffmpeg",

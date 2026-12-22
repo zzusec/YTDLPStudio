@@ -25,6 +25,7 @@ rm -rf "$APP_DIR"
 mkdir -p "$APP_DIR/Contents/MacOS" "$APP_DIR/Contents/Resources"
 
 cp "$BIN_PATH" "$APP_DIR/Contents/MacOS/YTDLPStudio"
+strip -x "$APP_DIR/Contents/MacOS/YTDLPStudio"
 cp "$ICON_PATH" "$APP_DIR/Contents/Resources/AppIcon.icns"
 cp -R "$ROOT/Resources/yt_dlp_plugins" "$APP_DIR/Contents/Resources/yt_dlp_plugins"
 cp "$ROOT/macos/Info.plist" "$APP_DIR/Contents/Info.plist"

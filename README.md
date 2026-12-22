@@ -1,8 +1,8 @@
-# YTDLPStudio
+# iReel
 
-Minimalist native macOS GUI for [`yt-dlp`](https://github.com/yt-dlp/yt-dlp) & `ffmpeg` with a built-in **watermark-free Douyin short-link extractor plugin**. Built with Swift & SwiftUI (`arm64` + `x86_64` Universal Binary).
+Minimalist native macOS video downloader powered by [`yt-dlp`](https://github.com/yt-dlp/yt-dlp) & `ffmpeg`, with a built-in **watermark-free Douyin short-link extractor plugin**. Built with Swift & SwiftUI (`arm64` + `x86_64` Universal Binary).
 
-基于 `yt-dlp` 与 `ffmpeg` 的极简原生 macOS 视频下载桌面应用（SwiftUI 原生通用二进制），内置**抖音免 Cookie 无水印增强解析插件**，同时支持 YouTube、Bilibili、TikTok、小红书、X/Twitter 等 1700+ 站点。
+基于 `yt-dlp` 与 `ffmpeg` 构建的极简原生 macOS 视频下载桌面应用（SwiftUI 通用二进制），内置**抖音免 Cookie 无水印增强解析插件**，同时支持 YouTube、Bilibili、TikTok、小红书、X/Twitter 等 1700+ 站点。
 
 ---
 
@@ -24,23 +24,23 @@ brew install yt-dlp ffmpeg
 ## 安装使用 / Installation
 
 ### 方式一：下载预编译安装包
-前往 [GitHub Releases](https://github.com/zzusec/YTDLPStudio/releases) 下载最新 `YTDLPStudio-macos-universal-v*.dmg`（或 `.zip`），拖入 `/Applications` 即可运行。若首次打开提示未公证，执行：
+前往 [GitHub Releases](https://github.com/zzusec/iReel/releases) 下载最新 `iReel-macos-universal-v*.dmg`（或 `.zip`），拖入 `/Applications` 即可运行。若首次打开提示未公证，执行：
 
 ```bash
-xattr -cr /Applications/YTDLPStudio.app
+xattr -cr /Applications/iReel.app
 ```
 
 ### 方式二：从源码编译安装
 
 ```bash
-git clone https://github.com/zzusec/YTDLPStudio.git
-cd YTDLPStudio
+git clone https://github.com/zzusec/iReel.git
+cd iReel
 
 # 运行单元、回归与冒烟测试
 bash scripts/regression-test.sh
 bash scripts/smoke-test.sh
 
-# 编译 Universal Binary 并安装至 /Applications/YTDLPStudio.app
+# 编译 Universal Binary 并安装至 /Applications/iReel.app
 bash scripts/install-local.sh --open
 ```
 

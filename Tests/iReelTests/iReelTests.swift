@@ -1,8 +1,8 @@
 import Foundation
 import XCTest
-@testable import YTDLPStudio
+@testable import iReel
 
-final class YTDLPStudioTests: XCTestCase {
+final class iReelTests: XCTestCase {
     func testExtractURLFromDouyinShareCopy() {
         let shareCopy = "7.43 复制打开抖音，看看【杨超越工作室的作品】这个夏日和小羊一起遇见白色幻想 https://v.douyin.com/iY8aBcD/ 08/22 e@O.kp :8pm"
         let urls = URLParser.extractURLs(from: shareCopy)
@@ -35,14 +35,14 @@ final class YTDLPStudioTests: XCTestCase {
             url: "https://www.douyin.com/video/6982497745948921092",
             outputDirectory: "/tmp/Downloads",
             quality: .bestMP4,
-            pluginDir: "/Applications/YTDLPStudio.app/Contents/Resources/yt_dlp_plugins",
+            pluginDir: "/Applications/iReel.app/Contents/Resources/yt_dlp_plugins",
             ffmpegPath: "/opt/homebrew/bin/ffmpeg",
             cookieSource: .chrome,
             customCookieFilePath: nil
         )
         XCTAssertTrue(args.contains("--no-simulate"), "--print requires --no-simulate to actually download")
         XCTAssertTrue(args.contains("--plugin-dirs"))
-        XCTAssertTrue(args.contains("/Applications/YTDLPStudio.app/Contents/Resources/yt_dlp_plugins"))
+        XCTAssertTrue(args.contains("/Applications/iReel.app/Contents/Resources/yt_dlp_plugins"))
         XCTAssertTrue(args.contains("--cookies-from-browser"))
         XCTAssertTrue(args.contains("chrome"))
         XCTAssertTrue(args.contains("--merge-output-format"))

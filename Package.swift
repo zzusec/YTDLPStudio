@@ -2,22 +2,22 @@
 import PackageDescription
 
 let package = Package(
-    name: "YTDLPStudio",
+    name: "iReel",
     platforms: [
         .macOS(.v13)
     ],
     products: [
-        .executable(name: "YTDLPStudio", targets: ["YTDLPStudio"])
+        .executable(name: "iReel", targets: ["iReel"])
     ],
     targets: [
         .executableTarget(
-            name: "YTDLPStudio",
-            path: "Sources/YTDLPStudio"
+            name: "iReel",
+            path: "Sources/iReel"
         ),
         .testTarget(
-            name: "YTDLPStudioTests",
-            dependencies: ["YTDLPStudio"],
-            path: "Tests/YTDLPStudioTests"
+            name: "iReelTests",
+            dependencies: ["iReel"],
+            path: "Tests/iReelTests"
         )
     ]
 )

@@ -53,8 +53,8 @@ public struct MainView: View {
             Color.clear
                 .frame(width: 76, height: 1)
 
-            Text("yt-dlp")
-                .font(.system(size: 13, weight: .semibold))
+            Text("iReel")
+                .font(.system(size: 13.5, weight: .semibold))
                 .foregroundStyle(MagpiePalette.ink)
                 .tracking(-0.2)
 
@@ -91,9 +91,9 @@ public struct MainView: View {
             return "未检测到 yt-dlp"
         }
         if let ver = manager.environmentInfo.ytdlpVersion {
-            return manager.environmentInfo.douyinPluginReady ? "\(ver) · 抖音无水印" : ver
+            return manager.environmentInfo.douyinPluginReady ? "yt-dlp \(ver) · 抖音无水印" : "yt-dlp \(ver)"
         }
-        return "就绪"
+        return "yt-dlp 就绪"
     }
 
     private var statusTooltipText: String {

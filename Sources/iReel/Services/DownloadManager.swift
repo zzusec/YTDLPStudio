@@ -33,9 +33,16 @@ public final class DownloadManager: ObservableObject {
     private var historyFileURL: URL {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
             ?? URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Library/Application Support")
-        let dir = base.appendingPathComponent("YTDLPStudio", isDirectory: true)
+        let dir = base.appendingPathComponent("iReel", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        return dir.appendingPathComponent("tasks.json")
+        let target = dir.appendingPathComponent("tasks.json")
+        if !FileManager.default.fileExists(atPath: target.path) {
+            let legacy = base.appendingPathComponent("YTDLPStudio/tasks.json")
+            if FileManager.default.fileExists(atPath: legacy.path) {
+                try? FileManager.default.copyItem(at: legacy, to: target)
+            }
+        }
+        return target
     }
 
     public init() {

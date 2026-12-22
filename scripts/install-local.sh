@@ -31,18 +31,25 @@ if [ ! -d "$BUILT_APP" ]; then
     exit 1
 fi
 
-TARGET="/Applications/YTDLPStudio.app"
+TARGET="/Applications/iReel.app"
+LEGACY_TARGET="/Applications/YTDLPStudio.app"
 WAS_RUNNING=0
-if pgrep -x "YTDLPStudio" >/dev/null 2>&1; then
+
+if pgrep -x "iReel" >/dev/null 2>&1 || pgrep -x "YTDLPStudio" >/dev/null 2>&1; then
     WAS_RUNNING=1
+    osascript -e 'tell application id "com.zzusec.ireel" to quit' >/dev/null 2>&1 || true
     osascript -e 'tell application id "com.zzusec.ytdlpstudio" to quit' >/dev/null 2>&1 || true
+    pkill -x "iReel" >/dev/null 2>&1 || true
     pkill -x "YTDLPStudio" >/dev/null 2>&1 || true
     sleep 0.5
 fi
 
+if [ -d "$LEGACY_TARGET" ]; then
+    mv "$LEGACY_TARGET" "$HOME/.Trash/YTDLPStudio-$(date +%Y%m%d-%H%M%S).app"
+fi
+
 if [ -d "$TARGET" ]; then
-    TRASH_NAME="YTDLPStudio-$(date +%Y%m%d-%H%M%S).app"
-    mv "$TARGET" "$HOME/.Trash/$TRASH_NAME"
+    mv "$TARGET" "$HOME/.Trash/iReel-$(date +%Y%m%d-%H%M%S).app"
 fi
 
 ditto "$BUILT_APP" "$TARGET"

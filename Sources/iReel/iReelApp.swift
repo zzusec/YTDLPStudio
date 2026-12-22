@@ -13,12 +13,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 }
 
-struct YTDLPStudioGUIApp: App {
+struct iReelGUIApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @StateObject private var manager = DownloadManager()
 
     var body: some Scene {
-        WindowGroup("YTDLPStudio") {
+        WindowGroup("iReel") {
             MainView(manager: manager)
         }
         .windowStyle(.hiddenTitleBar)
@@ -48,7 +48,7 @@ struct YTDLPStudioGUIApp: App {
 }
 
 @main
-enum YTDLPStudioEntrypoint {
+enum iReelEntrypoint {
     static func main() {
         let args = CommandLine.arguments
         if args.contains("--self-check") {
@@ -123,6 +123,6 @@ enum YTDLPStudioEntrypoint {
             dispatchMain()
         }
 
-        YTDLPStudioGUIApp.main()
+        iReelGUIApp.main()
     }
 }
